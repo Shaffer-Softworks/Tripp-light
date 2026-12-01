@@ -10,6 +10,8 @@ from homeassistant.helpers.update_coordinator import (DataUpdateCoordinator,
 from .connection import get_host_lock
 from .const import (DIAGNOSTIC_KEYS, DIAGNOSTICS_REFRESH_INTERVAL, DOMAIN,
                     SCAN_INTERVAL)
+from .device import (choose_entity_id_base, prune_duplicate_entities,
+                     registry_unique_id_prefixes)
 from .srcool_telnet import SRCOOLClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,6 +63,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     await coordinator.async_config_entry_first_refresh()
+
+    port_name = (coordinator.data or {}).get("port_name")
+    prefixes = registry_unique_id_prefixes(hass, entry.entry_id)
+    chosen = choose_entity_id_base(entry.entry_id, port_name, prefixes)
+    coordinator.srcool_unique_id_base = chosen
+    removed = prune_duplicate_entities(hass, entry.entry_id, chosen)
+    if removed:
+        _LOGGER.info(
+            "Removed %s duplicate SRCOOL entities: %s",
+            len(removed),
+            ", ".join(sorted(removed)),
+        )
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         "client": client,

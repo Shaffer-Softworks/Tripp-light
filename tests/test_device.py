@@ -3,7 +3,9 @@ from types import SimpleNamespace
 
 from custom_components.tripp_lite_srcool.const import DOMAIN
 from custom_components.tripp_lite_srcool.device import (build_device_info,
-                                                        entity_id_base)
+                                                        choose_entity_id_base,
+                                                        entity_id_base,
+                                                        unique_id_prefix)
 
 
 def _coordinator(data: dict | None, entry_id: str = "entry123"):
@@ -48,9 +50,36 @@ def test_device_info_adds_mac_connection():
 
 
 def test_entity_id_base_frozen_semantics():
-    """Callers must freeze unique_ids at init; base may change later."""
-    coordinator = _coordinator({})
-    frozen = entity_id_base(coordinator)
-    coordinator.data = {"port_name": "/com/1"}
-    assert frozen == "entry123"
-    assert entity_id_base(coordinator) == "/com/1"
+    """A prefix stored at setup wins over a later port_name."""
+    coordinator = _coordinator({"port_name": "/com/1"})
+    coordinator.srcool_unique_id_base = "entry123"
+    assert entity_id_base(coordinator) == "entry123"
+
+
+def test_unique_id_prefix_keeps_compound_suffixes():
+    entry = "01KV8XEFF3P8V6248X7CAHHVB8"
+    assert unique_id_prefix("/com/1_port_mode") == "/com/1"
+    assert unique_id_prefix("/com/1_type") == "/com/1"
+    assert unique_id_prefix("/com/1_agent_type") == "/com/1"
+    assert unique_id_prefix("/com/1_mode") == "/com/1"
+    assert unique_id_prefix("/com/1_quiet_mode") == "/com/1"
+    assert unique_id_prefix("/com/1_dehumidifying_status") == "/com/1"
+    assert unique_id_prefix("/com/1_dehumidifying") == "/com/1"
+    assert unique_id_prefix(f"{entry}_fan") == entry
+    assert unique_id_prefix(f"{entry}_port_mode") == entry
+    assert unique_id_prefix(f"tripp_lite_srcool_{entry}") is None
+
+
+def test_choose_entity_id_base_keeps_port_when_both_exist():
+    entry = "entry123"
+    prefixes = {"/com/1", entry}
+    assert choose_entity_id_base(entry, "/com/1", prefixes) == "/com/1"
+    assert choose_entity_id_base(entry, None, prefixes) == "/com/1"
+
+
+def test_choose_entity_id_base_does_not_fork_entry_id_entities():
+    entry = "entry123"
+    assert choose_entity_id_base(entry, "/com/1", {entry}) == entry
+    assert choose_entity_id_base(entry, None, {"/com/1"}) == "/com/1"
+    assert choose_entity_id_base(entry, "/com/1", set()) == "/com/1"
+    assert choose_entity_id_base(entry, None, set()) == entry
