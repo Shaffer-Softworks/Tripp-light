@@ -38,7 +38,7 @@ class SRCOOLClimate(CoordinatorEntity, ClimateEntity):
     )
     _attr_hvac_modes = [HVACMode.COOL, HVACMode.OFF]
     _attr_fan_modes = FAN_MODES
-    _attr_temperature_unit = UnitOfTemperature.FAHRENHEIT
+    _att_native_temperature_unit = UnitOfTemperature.FAHRENHEIT
 
     def __init__(self, entry_id: str, client, coordinator):
         """Initialize the climate entity."""
@@ -47,7 +47,7 @@ class SRCOOLClimate(CoordinatorEntity, ClimateEntity):
         self._client = client
         self._attr_name = "Tripp Lite SRCOOL"
         self._attr_unique_id = f"tripp_lite_srcool_{entry_id}"
-        self._target_temperature = None
+        self._native_target_temperature = None
 
     def _merge_coordinator_data(self, **updates):
         """Apply optimistic updates without an immediate device poll."""
@@ -98,11 +98,11 @@ class SRCOOLClimate(CoordinatorEntity, ClimateEntity):
     @property
     def target_temperature(self) -> float | None:
         """Return the last user-set target, or current temperature if unset."""
-        self._target_temperature = self.coordinator.data.get("target_temp")
+        self._native_target_temperature = self.coordinator.data.get("target_temp")
 
-        if self._target_temperature is not None:
-            return self._target_temperature
-        return self.current_temperature
+        if self._native_target_temperature is not None:
+            return self._native_target_temperature
+        return self.native_current_temperature
 
     @property
     def min_temp(self) -> float:
@@ -125,7 +125,7 @@ class SRCOOLClimate(CoordinatorEntity, ClimateEntity):
         temp = float(kwargs.get("temperature"))
         _LOGGER.debug("UI set temperature → %s°F", temp)
         await self._client.set_target_temp(temp)
-        self._target_temperature = temp
+        self._native_target_temperature = temp
         self._merge_coordinator_data(target_temp=temp)
         self.async_write_ha_state()
 
