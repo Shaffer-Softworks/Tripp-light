@@ -98,7 +98,9 @@ class SRCOOLClimate(CoordinatorEntity, ClimateEntity):
     @property
     def target_temperature(self) -> float | None:
         """Return the last user-set target, or current temperature if unset."""
-        self._native_target_temperature = self.coordinator.data.get("target_temp")
+        self._native_target_temperature = self.coordinator.data.get(
+            "target_temp"
+        )
 
         if self._native_target_temperature is not None:
             return self._native_target_temperature
