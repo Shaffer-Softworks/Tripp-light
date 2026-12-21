@@ -38,7 +38,7 @@ class SRCOOLClimate(CoordinatorEntity, ClimateEntity):
     )
     _attr_hvac_modes = [HVACMode.COOL, HVACMode.OFF]
     _attr_fan_modes = FAN_MODES
-    _att_native_temperature_unit = UnitOfTemperature.FAHRENHEIT
+    _attr_native_temperature_unit = UnitOfTemperature.FAHRENHEIT
 
     def __init__(self, entry_id: str, client, coordinator):
         """Initialize the climate entity."""
@@ -91,7 +91,7 @@ class SRCOOLClimate(CoordinatorEntity, ClimateEntity):
                 return None
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return current measured temperature."""
         return self.coordinator.data.get("current_temp")
 
